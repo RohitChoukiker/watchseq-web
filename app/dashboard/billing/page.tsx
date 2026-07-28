@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { apiFetch } from "@/lib/api";
+import { ApiError, apiFetch } from "@/lib/api";
 import type { BillingStatus, Usage as UsageData } from "@/lib/types";
 import { Icon } from "@/components/icons";
+import { SHOW_EMAIL_VERIFICATION_EVENT } from "@/components/email-verification-banner";
+import { rememberExtensionBillingSource } from "@/lib/extension-auth";
 
 export default function BillingPage() {
   const [status, setStatus] = useState<BillingStatus | null>(null);
@@ -23,14 +25,23 @@ export default function BillingPage() {
     catch (err) { setError(err instanceof Error ? err.message : "Could not load billing"); }
     finally { setLoading(false); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    rememberExtensionBillingSource();
+    load();
+  }, [load]);
   async function upgrade() {
     setBusy(true); setError("");
     try {
       const response = await apiFetch<{ checkout_url: string }>("/billing/checkout", { method: "POST" });
       if (!response.checkout_url) throw new Error("Checkout URL was not returned");
       window.location.href = response.checkout_url;
-    } catch (err) { setError(err instanceof Error ? err.message : "Could not start checkout"); setBusy(false); }
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        window.dispatchEvent(new Event(SHOW_EMAIL_VERIFICATION_EVENT));
+      }
+      setError(err instanceof Error ? err.message : "Could not start checkout");
+      setBusy(false);
+    }
   }
   if (loading) return <div className="flex min-h-[60vh] items-center justify-center"><div className="size-8 animate-spin rounded-full border-2 border-border border-t-primary"/></div>;
   const pro = status?.plan?.toLowerCase() === "pro";

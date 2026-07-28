@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { Icon } from "@/components/icons";
+import { PasswordField } from "@/components/password-field";
 import { apiFetch } from "@/lib/api";
 
 export default function AccountPage() {
@@ -127,19 +128,14 @@ export default function AccountPage() {
                 placeholder="DELETE"
               />
             </label>
-            <label className="mt-5 block">
-              <span className="mb-2 block text-sm font-medium">
-                Re-enter your current password
-              </span>
-              <input
-                className="input"
-                required
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
+            <PasswordField
+              containerClassName="mt-5"
+              label="Re-enter your current password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
             <p className="mt-3 text-xs leading-5 text-muted-foreground">
               This action cannot be undone.
             </p>

@@ -5,6 +5,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
 import { Icon } from "@/components/icons";
+import { PasswordField } from "@/components/password-field";
 import { publicApiFetch } from "@/lib/api";
 
 export default function ResetPasswordPage() {
@@ -56,8 +57,8 @@ export default function ResetPasswordPage() {
     footer={<>Need another link? <Link className="text-primary hover:text-accent" href="/forgot-password">Request a new one</Link></>}
   >
     <form onSubmit={submit} className="space-y-5">
-      <PasswordField label="New password" value={password} onChange={setPassword}/>
-      <PasswordField label="Confirm new password" value={confirm} onChange={setConfirm}/>
+      <PasswordField label="New password" required minLength={8} autoComplete="new-password" value={password} onChange={event => setPassword(event.target.value)}/>
+      <PasswordField label="Confirm new password" required minLength={8} autoComplete="new-password" value={confirm} onChange={event => setConfirm(event.target.value)}/>
       {error && <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-destructive" role="alert"><p>{error}</p><Link href="/forgot-password" className="mt-2 inline-block font-medium underline underline-offset-4">Request a new reset link</Link></div>}
       <button disabled={busy || !token} className="btn-primary w-full" type="submit">
         {busy ? "Updating password…" : "Update password"}
@@ -65,8 +66,4 @@ export default function ResetPasswordPage() {
       </button>
     </form>
   </AuthShell>;
-}
-
-function PasswordField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return <label className="block"><span className="mb-2 block text-sm font-medium">{label}</span><input className="input" required minLength={8} type="password" autoComplete="new-password" value={value} onChange={event => onChange(event.target.value)}/></label>;
 }

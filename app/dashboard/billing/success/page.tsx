@@ -6,6 +6,7 @@ import { apiFetch } from "@/lib/api";
 import type { BillingStatus } from "@/lib/types";
 import { Icon } from "@/components/icons";
 import { useAuth } from "@/components/auth-provider";
+import { notifyExtensionOfBillingUpdate } from "@/lib/extension-auth";
 
 export default function BillingSuccessPage() {
   const [state, setState] = useState<"checking" | "success" | "timeout" | "error">("checking");
@@ -20,6 +21,7 @@ export default function BillingSuccessPage() {
         if (cancelled) return;
         if (status.plan?.toLowerCase() === "pro") {
           await reloadUser().catch(() => undefined);
+          notifyExtensionOfBillingUpdate();
           setState("success"); return;
         }
         if (Date.now() - started >= 30_000) { setState("timeout"); return; }

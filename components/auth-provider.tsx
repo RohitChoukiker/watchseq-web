@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch, getRefreshToken, publicApiFetch, refreshAccessToken, setAccessToken, setRefreshToken, tokenFrom } from "@/lib/api";
+import { apiFetch, getRefreshToken, loginRequest, refreshAccessToken, setAccessToken, setRefreshToken, signupRequest, tokenFrom } from "@/lib/api";
+import { notifyExtensionIfPresent } from "@/lib/extension-auth";
 import type { User } from "@/lib/types";
 
 type AuthContextValue = {
@@ -40,17 +41,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => { active = false; };
   }, [reloadUser]);
 
-  async function authenticate(endpoint: "login" | "signup", email: string, password: string) {
-    const data = await publicApiFetch<Record<string, unknown>>(`/auth/${endpoint}`, {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
-    setAccessToken(tokenFrom(data, "access"));
-    setRefreshToken(tokenFrom(data, "refresh"));
+  const completeAuthentication = useCallback(async (data: Record<string, unknown>) => {
+    const accessToken = tokenFrom(data, "access");
+    const refreshToken = tokenFrom(data, "refresh");
+    setAccessToken(accessToken);
+    setRefreshToken(refreshToken);
+    notifyExtensionIfPresent(accessToken, refreshToken);
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `watchseq_session=1; Path=/; Max-Age=2592000; SameSite=Lax${secure}`;
     await reloadUser();
-  }
+  }, [reloadUser]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const data = await loginRequest(email, password);
+    await completeAuthentication(data);
+  }, [completeAuthentication]);
+
+  const signup = useCallback(async (email: string, password: string) => {
+    const data = await signupRequest(email, password);
+    await completeAuthentication(data);
+  }, [completeAuthentication]);
 
   const clearAuthentication = useCallback((destination = "/login") => {
     setAccessToken(null);
@@ -79,12 +89,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [clearAuthentication]);
 
   const value = useMemo(() => ({
-    user, loading, login: (e: string, p: string) => authenticate("login", e, p),
-    signup: (e: string, p: string) => authenticate("signup", e, p),
+    user,
+    loading,
+    login,
+    signup,
     logout,
     deleteAccount,
     reloadUser,
-  }), [user, loading, logout, deleteAccount, reloadUser]);
+  }), [user, loading, login, signup, logout, deleteAccount, reloadUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

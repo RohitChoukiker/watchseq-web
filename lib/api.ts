@@ -88,6 +88,20 @@ export async function publicApiFetch<T>(path: string, init: RequestInit = {}): P
   return response.json() as Promise<T>;
 }
 
+export function loginRequest(email: string, password: string) {
+  return publicApiFetch<Record<string, unknown>>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+export function signupRequest(email: string, password: string) {
+  return publicApiFetch<Record<string, unknown>>("/auth/signup", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
 async function apiError(response: Response): Promise<ApiError> {
   let message = `Request failed (${response.status})`;
   try {
