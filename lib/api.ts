@@ -105,8 +105,17 @@ export function signupRequest(email: string, password: string) {
 async function apiError(response: Response): Promise<ApiError> {
   let message = `Request failed (${response.status})`;
   try {
-    const body = await response.json();
-    message = body.detail || body.message || message;
+    const body = await response.json() as {
+      detail?: string | { message?: string; error_message?: string };
+      message?: string;
+      error_message?: string;
+    };
+    if (typeof body.detail === "string") message = body.detail;
+    else if (body.detail && typeof body.detail === "object") {
+      message = body.detail.error_message || body.detail.message || message;
+    } else {
+      message = body.error_message || body.message || message;
+    }
   } catch {
     // Preserve the status-based fallback when the response is not JSON.
   }
